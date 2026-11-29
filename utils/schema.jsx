@@ -4,20 +4,22 @@ const BudgetSchema = new mongoose.Schema({
   name: { type: String, required: true },
   amount: { type: String, required: true },
   icon: { type: String },
-  createdBy: { type: String, required: true },
+  ownerId: { type: String, index: true },
+  createdBy: { type: String, index: true },
 });
 
 const IncomeSchema = new mongoose.Schema({
   name: { type: String, required: true },
   amount: { type: String, required: true },
   icon: { type: String },
-  createdBy: { type: String, required: true },
+  ownerId: { type: String, index: true },
+  createdBy: { type: String, index: true },
 });
 
 const ExpenseSchema = new mongoose.Schema({
   name: { type: String, required: true },
   amount: { type: Number, required: true, default: 0 },
-  budgetId: { type: mongoose.Schema.Types.ObjectId, ref: "Budget" },
+  budgetId: { type: mongoose.Schema.Types.ObjectId, ref: "Budget", index: true },
   createdAt: { type: String, required: true },
 });
 

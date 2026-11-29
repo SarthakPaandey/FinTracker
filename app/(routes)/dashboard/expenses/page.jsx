@@ -16,7 +16,8 @@ function ExpensesScreen() {
    */
   const getAllExpenses=async()=>{
     try {
-      const response = await fetch(`/api/expenses?userEmail=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || "")}`);
+      const response = await fetch("/api/expenses");
+      if (!response.ok) throw new Error("Cannot load finance records");
       const result = await response.json();
       setExpensesList(result);
     } catch (error) {
