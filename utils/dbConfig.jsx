@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.NEXT_PUBLIC_MONGODB_URI || "mongodb://localhost:27017/fintracker";
+const MONGODB_URI = process.env.MONGODB_URI || "mongodb://localhost:27017/fintracker";
 
 // Cache the connection across multiple serverless function invocations
 let cached = global.mongoose;

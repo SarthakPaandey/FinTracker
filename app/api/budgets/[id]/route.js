@@ -1,53 +1,27 @@
 import { NextResponse } from "next/server";
+import { isObjectIdOrHexString } from "mongoose";
+import { accountRoute } from "@/utils/account";
+import { deleteOwnedBudget } from "@/utils/budgets";
 import dbConnect from "@/utils/dbConfig";
 import { Budgets, Expenses } from "@/utils/schema";
 
-export async function GET(request, { params }) {
-  try {
-    await dbConnect();
-    
-    const budgetId = params.id;
-    const budget = await Budgets.findById(budgetId).lean();
-    
-    if (!budget) {
-      return NextResponse.json({ error: "Budget not found" }, { status: 404 });
-    }
-
-    // Get expenses for this budget
-    const expenses = await Expenses.find({ budgetId: budgetId }).lean();
-    const totalSpend = expenses.reduce((sum, exp) => sum + (exp.amount || 0), 0);
-    const totalItem = expenses.length;
-    
-    const budgetInfo = {
-      ...budget,
-      id: budget._id.toString(),
-      totalSpend,
-      totalItem,
-    };
-    
-    return NextResponse.json(budgetInfo);
-  } catch (error) {
-    console.error("Error fetching budget:", error);
-    return NextResponse.json({ error: "Failed to fetch budget" }, { status: 500 });
+export const GET = accountRoute(async (_request, { params }, { owner }) => {
+  if (!isObjectIdOrHexString(params.id)) {
+    return NextResponse.json({ error: "Invalid budget ID" }, { status: 400 });
   }
-}
+  await dbConnect();
+  const budget = await Budgets.findOne({ _id: params.id, ...owner }).lean();
+  if (!budget) return NextResponse.json({ error: "Budget not found" }, { status: 404 });
 
-export async function DELETE(request, { params }) {
-  try {
-    await dbConnect();
-    
-    const budgetId = params.id;
-    
-    // Delete all expenses for this budget
-    await Expenses.deleteMany({ budgetId: budgetId });
-    
-    // Delete the budget
-    await Budgets.findByIdAndDelete(budgetId);
-    
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Error deleting budget:", error);
-    return NextResponse.json({ error: "Failed to delete budget" }, { status: 500 });
-  }
-}
+  const expenses = await Expenses.find({ budgetId: budget._id }).lean();
+  return NextResponse.json({
+    ...budget,
+    id: String(budget._id),
+    totalSpend: expenses.reduce((sum, expense) => sum + (expense.amount || 0), 0),
+    totalItem: expenses.length,
+  });
+});
 
+export const DELETE = accountRoute((_request, { params }, { owner }) =>
+  deleteOwnedBudget(params.id, owner)
+);

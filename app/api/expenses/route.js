@@ -1,78 +1,47 @@
 import { NextResponse } from "next/server";
+import { isObjectIdOrHexString } from "mongoose";
+import { accountRoute } from "@/utils/account";
 import dbConnect from "@/utils/dbConfig";
 import { Budgets, Expenses } from "@/utils/schema";
 
-export async function GET(request) {
-  try {
-    await dbConnect();
-    
-    const searchParams = request.nextUrl.searchParams;
-    const userEmail = searchParams.get("userEmail");
-    
-    if (!userEmail) {
-      return NextResponse.json({ error: "User email required" }, { status: 400 });
-    }
+export const GET = accountRoute(async (_request, _context, { owner }) => {
+  await dbConnect();
+  const budgets = await Budgets.find(owner).select("_id name").lean();
+  const names = new Map(budgets.map(budget => [String(budget._id), budget.name]));
+  const expenses = await Expenses.find({ budgetId: { $in: budgets.map(budget => budget._id) } })
+    .sort({ _id: -1 })
+    .lean();
 
-    const userBudgets = await Budgets.find({ createdBy: userEmail }).select('_id').lean();
-    const budgetIds = userBudgets.map(b => b._id.toString());
-    
-    const expenses = await Expenses.find({ budgetId: { $in: budgetIds } })
-      .lean()
-      .sort({ _id: -1 });
-    
-    const expensesWithBudgetName = await Promise.all(
-      expenses.map(async (expense) => {
-        const budget = await Budgets.findById(expense.budgetId).lean();
-        return {
-          id: expense._id.toString(),
-          name: expense.name,
-          amount: expense.amount,
-          createdAt: expense.createdAt,
-          budgetName: budget?.name || 'Unknown',
-        };
-      })
-    );
-    
-    return NextResponse.json(expensesWithBudgetName);
-  } catch (error) {
-    console.error("Error fetching expenses:", error);
-    return NextResponse.json({ error: "Failed to fetch expenses" }, { status: 500 });
+  return NextResponse.json(expenses.map(expense => ({
+    id: String(expense._id),
+    name: expense.name,
+    amount: expense.amount,
+    createdAt: expense.createdAt,
+    budgetName: names.get(String(expense.budgetId)) ?? "Unknown",
+  })));
+});
+
+export const POST = accountRoute(async (request, _context, { owner }) => {
+  const { name, amount, budgetId, createdAt } = await request.json();
+  if (!isObjectIdOrHexString(budgetId)) {
+    return NextResponse.json({ error: "Invalid budget ID" }, { status: 400 });
   }
-}
+  await dbConnect();
+  const budget = await Budgets.findOne({ _id: budgetId, ...owner }).select("_id").lean();
+  if (!budget) return NextResponse.json({ error: "Budget not found" }, { status: 404 });
 
-export async function POST(request) {
-  try {
-    await dbConnect();
-    
-    const body = await request.json();
-    
-    const expense = await Expenses.create({
-      name: body.name,
-      amount: body.amount,
-      budgetId: body.budgetId,
-      createdAt: body.createdAt,
-    });
-    
-    return NextResponse.json({ id: expense._id });
-  } catch (error) {
-    console.error("Error creating expense:", error);
-    return NextResponse.json({ error: "Failed to create expense" }, { status: 500 });
+  const expense = await Expenses.create({ name, amount, budgetId: budget._id, createdAt });
+  return NextResponse.json({ id: expense._id });
+});
+
+export const DELETE = accountRoute(async (request, _context, { owner }) => {
+  const id = request.nextUrl.searchParams.get("expenseId");
+  if (!isObjectIdOrHexString(id)) {
+    return NextResponse.json({ error: "Invalid expense ID" }, { status: 400 });
   }
-}
-
-export async function DELETE(request) {
-  try {
-    await dbConnect();
-    
-    const searchParams = request.nextUrl.searchParams;
-    const expenseId = searchParams.get("expenseId");
-    
-    await Expenses.findByIdAndDelete(expenseId);
-    
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Error deleting expense:", error);
-    return NextResponse.json({ error: "Failed to delete expense" }, { status: 500 });
-  }
-}
-
+  await dbConnect();
+  const ids = await Budgets.distinct("_id", owner);
+  const result = await Expenses.deleteOne({ _id: id, budgetId: { $in: ids } });
+  if (!result.deletedCount) return NextResponse.json({ error: "Expense not found" }, { status: 404 });
+  return NextResponse.json({ success: true });
+});

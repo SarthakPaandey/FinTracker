@@ -16,7 +16,8 @@ function BudgetList() {
    */
   const getBudgetList=async()=>{
     try {
-      const response = await fetch(`/api/budgets?userEmail=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || "")}`);
+      const response = await fetch("/api/budgets");
+      if (!response.ok) throw new Error("Cannot load finance records");
       const result = await response.json();
       setBudgetList(result);
     } catch (error) {

@@ -9,7 +9,7 @@ A personal finance management application built with **Next.js** that helps user
 ## ✨ Features
 
 - 📊 **Financial Dashboard** — Visualize spending with charts and dashboards (Recharts)
-- 🤖 **AI Insights** — Powered by Google Gemini for smart financial advice and expense categorization
+- 🤖 **AI Insights** — Optional Gemini-generated budgeting guidance and chat
 - 🔐 **Authentication** — Secure sign-in via Clerk
 - 🗄️ **Data Persistence** — MongoDB (Mongoose) for storing transactions and budget data
 - 🎨 **Modern UI** — Built with Tailwind CSS, Shadcn/UI (Radix UI), and Framer Motion animations
@@ -38,13 +38,18 @@ npm install
 
 # Set up environment variables
 cp .env.example .env.local
-# Fill in CLERK_SECRET_KEY, MONGODB_URI, GOOGLE_AI_API_KEY, etc.
+# Fill in the Clerk keys and MongoDB URI.
+# To enable AI, set GEMINI_API_KEY and a GEMINI_MODEL available in your Google account.
 
 # Run development server
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Architecture and tests
+
+See [Architecture](docs/ARCHITECTURE.md) for the system diagram, MongoDB model, and expense flow. Run `npm test` for the ownership regression tests.
 
 ## 📄 License
 

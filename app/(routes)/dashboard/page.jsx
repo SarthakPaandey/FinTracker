@@ -19,7 +19,8 @@ function Dashboard() {
    */
   const getBudgetList = async () => {
     try {
-      const response = await fetch(`/api/budgets?userEmail=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || "")}`);
+      const response = await fetch("/api/budgets");
+      if (!response.ok) throw new Error("Cannot load finance records");
       const result = await response.json();
       setBudgetList(result);
       getAllExpenses();
@@ -35,6 +36,7 @@ function Dashboard() {
   const getIncomeList = async () => {
     try {
       const response = await fetch('/api/incomes');
+      if (!response.ok) throw new Error("Cannot load finance records");
       const result = await response.json();
       setIncomeList(result);
     } catch (error) {
@@ -47,7 +49,8 @@ function Dashboard() {
    */
   const getAllExpenses = async () => {
     try {
-      const response = await fetch(`/api/expenses?userEmail=${encodeURIComponent(user?.primaryEmailAddress?.emailAddress || "")}`);
+      const response = await fetch("/api/expenses");
+      if (!response.ok) throw new Error("Cannot load finance records");
       const result = await response.json();
       setExpensesList(result);
     } catch (error) {
